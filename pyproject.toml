@@ -1,0 +1,45 @@
+[project]
+name = "netmcp"
+version = "0.1.0"
+description = "MCP-Server für Cisco IOS / IOS XE"
+readme = "README.md"
+authors = [
+    { name = "Christian Knoblauch", email = "christian.knoblauch@gmx.de" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastmcp>=4.2.11",
+    "httpx2>=2.18.3",
+    "netdevices",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+netmcp = "netmcp:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+netdevices = { git = "https://github.com/kiksen/netdevices" }
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["netdevices.*"]
+follow_untyped_imports = true
