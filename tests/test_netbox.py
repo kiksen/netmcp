@@ -2,9 +2,9 @@
 
 import httpx2
 import pytest
-from conftest import netbox_handler
 
 from netmcp.netbox import CACHE_SECONDS, DeviceLookupError, NetboxResolver
+from tests.conftest import netbox_handler
 
 LAB: dict[str, object] = {"name": "Lab", "primary_ip4": {"address": "192.0.2.1/24"}}
 

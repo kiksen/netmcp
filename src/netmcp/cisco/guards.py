@@ -1,27 +1,16 @@
-"""Pure checks of everything an agent sends towards a device."""
+"""Pure checks of everything an agent sends towards a Cisco device."""
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
 from ipaddress import ip_address
 from typing import Final
+
+from netmcp.errors import GuardError
 
 MAX_SHOW_COMMANDS: Final = 10
 MAX_CONFIG_COMMANDS: Final = 100
 MAX_LINE_LENGTH: Final = 500
 _PIPE_FILTERS: Final = ("include", "exclude", "section", "begin", "count")
-
-
-class GuardError(ValueError):
-    """The input is not allowed."""
-
-
-@dataclass(frozen=True, slots=True)
-class MacFormats:
-    """One MAC address in the two common notations."""
-
-    cisco: str
-    fortigate: str
 
 
 def _check_line(line: str) -> None:
@@ -95,32 +84,3 @@ def check_ping(ip: str, count: int) -> None:
         raise GuardError(f"not an IP address: {ip!r}") from err
     if not 1 <= count <= 10:
         raise GuardError("count must be 1 to 10")
-
-
-def check_fgt_path(path: str) -> str:
-    """Return a REST path below /api/v2/ which may be read."""
-    # No "%", "?" or "#": nothing can be smuggled in by encoding.
-    if not re.fullmatch(r"[A-Za-z0-9_.:@() \-/]+", path):
-        raise GuardError(f"path contains forbidden characters: {path!r}")
-    if ".." in path or "//" in path:
-        raise GuardError("'..' and '//' are not allowed in a path")
-    parts = path.removesuffix("/").split("/")
-    if parts[0] not in ("cmdb", "monitor", "log"):
-        raise GuardError("path must start with cmdb/, monitor/ or log/")
-    if any(part in ("", ".") or part != part.strip() for part in parts):
-        raise GuardError(f"not a clean path: {path!r}")
-    # These endpoints hand out whole configuration backups.
-    if [part.lower() for part in parts[:3]] == ["monitor", "system", "config"]:
-        raise GuardError("monitor/system/config/ is blocked")
-    return "/".join(parts)
-
-
-def mac_formats(mac: str) -> MacFormats:
-    """Convert a MAC address in any usual notation."""
-    digits = re.sub(r"[.:\- ]", "", mac).lower()
-    if not re.fullmatch(r"[0-9a-f]{12}", digits):
-        raise GuardError(f"not a MAC address: {mac!r}")
-    return MacFormats(
-        cisco=".".join(digits[i : i + 4] for i in range(0, 12, 4)),
-        fortigate=":".join(digits[i : i + 2] for i in range(0, 12, 2)),
-    )

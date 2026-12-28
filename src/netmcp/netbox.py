@@ -7,11 +7,12 @@ from ipaddress import IPv4Interface
 from typing import Final
 
 import httpx2
+from fastmcp.exceptions import ToolError
 
 CACHE_SECONDS: Final = 600.0
 
 
-class DeviceLookupError(Exception):
+class DeviceLookupError(ToolError):
     """A device name cannot be turned into a management address."""
 
 

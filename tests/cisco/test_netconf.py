@@ -1,6 +1,6 @@
 """Tests of the NETCONF CLI reply parsing."""
 
-from netmcp.netconf import item_outputs
+from netmcp.cisco.netconf import item_outputs
 
 REPLY = (
     '<rpc-reply message-id="1" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">'

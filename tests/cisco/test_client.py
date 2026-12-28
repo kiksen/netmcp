@@ -3,11 +3,13 @@
 import asyncio
 
 import pytest
-from conftest import FakeDevice
 from netdevices.exceptions import NetdeviceConnectionError
 from netdevices.models.change import ChangeResult, ChangeStatus
 
-from netmcp.cisco import CiscoClient, describe
+from netmcp.cisco.client import CiscoClient
+from netmcp.cisco.results import describe
+from netmcp.config import Settings, ShowTransport
+from tests.conftest import FakeDevice
 
 
 async def test_write_hands_all_lines_to_netdevices(
@@ -61,3 +63,19 @@ async def test_cancel_keeps_write_running(
 async def test_output_is_shortened(cisco: CiscoClient) -> None:
     """Show output is labelled by its command."""
     assert await cisco.show("192.0.2.1", ["show clock"]) == "### show clock\nout"
+
+
+async def test_only_show_uses_the_configured_transport(
+    settings: Settings, device: FakeDevice
+) -> None:
+    """Ping and changes always go over SSH."""
+    netconf = settings.model_copy(update={"cisco_transport": ShowTransport.NETCONF_CLI})
+    client = CiscoClient(netconf, factory=device.connect)
+    await client.show("192.0.2.1", ["show clock"])
+    await client.ping("192.0.2.1", "192.0.2.9", None, 1)
+    await client.write("192.0.2.1", ["hostname x"])
+    assert device.transports == [
+        ShowTransport.NETCONF_CLI,
+        ShowTransport.SSH,
+        ShowTransport.SSH,
+    ]

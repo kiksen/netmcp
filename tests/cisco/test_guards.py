@@ -1,14 +1,13 @@
-"""Tests of the input checks."""
+"""Tests of the Cisco input checks."""
 
 import pytest
 
-from netmcp.guards import (
-    GuardError,
+from netmcp.cisco.guards import (
     check_config_commands,
     check_ping,
     check_show_commands,
-    mac_formats,
 )
+from netmcp.errors import GuardError
 
 
 @pytest.mark.parametrize(
@@ -95,17 +94,3 @@ def test_bad_ping(ip: str, count: int) -> None:
     """Names and long runs are rejected."""
     with pytest.raises(GuardError):
         check_ping(ip, count)
-
-
-@pytest.mark.parametrize("mac", ["AA:BB:CC:00:11:22", "aabb.cc00.1122"])
-def test_mac(mac: str) -> None:
-    """Both notations come out."""
-    result = mac_formats(mac)
-    assert result.cisco == "aabb.cc00.1122"
-    assert result.fortigate == "aa:bb:cc:00:11:22"
-
-
-def test_bad_mac() -> None:
-    """Not a MAC."""
-    with pytest.raises(GuardError):
-        mac_formats("aabb")

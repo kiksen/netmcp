@@ -1,17 +1,18 @@
 """Tests of the tools through an in-memory client."""
 
+import logging
 from typing import Any, Literal
 
 import pytest
-from conftest import FakeDevice
 from fastmcp import Client, FastMCP
 from fastmcp.client.elicitation import ElicitResult
 from fastmcp.exceptions import ToolError
 from mcp.shared.exceptions import MCPError
 
-from netmcp.cisco import CiscoClient
+from netmcp.cisco.client import CiscoClient
 from netmcp.netbox import NetboxResolver
 from netmcp.server import create_server
+from tests.conftest import FakeDevice
 
 ERAS = ["legacy", "2026-07-28"]
 WRITE = {"device": "lab", "commands": ["hostname x"]}
@@ -121,3 +122,22 @@ async def test_without_elicitation_nothing_is_written(
         with pytest.raises((ToolError, MCPError)):
             await client.call_tool("cisco_cli_write", WRITE)
     assert device.calls == []
+
+
+async def test_rejected_input_logs_no_traceback(
+    server: FastMCP, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An expected refusal is one log line and reaches the agent unchanged."""
+    fastmcp_logger = logging.getLogger("fastmcp")
+    fastmcp_logger.addHandler(caplog.handler)
+    try:
+        async with Client(server) as client:
+            with pytest.raises(ToolError, match="^command must start with"):
+                await client.call_tool(
+                    "cisco_show", {"device": "lab", "commands": ["reload"]}
+                )
+    finally:
+        fastmcp_logger.removeHandler(caplog.handler)
+    records = [r for r in caplog.records if r.name.startswith("fastmcp")]
+    assert records
+    assert not any(record.exc_info for record in records)

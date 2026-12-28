@@ -12,8 +12,8 @@ from netdevices.platforms.ios import CiscoIOS
 from netdevices.ports.session import ConfigSession
 from pydantic import SecretStr
 
-from netmcp.cisco import CiscoClient
-from netmcp.config import Settings
+from netmcp.cisco.client import CiscoClient
+from netmcp.config import Settings, ShowTransport
 from netmcp.netbox import NetboxResolver
 
 
@@ -30,8 +30,13 @@ class FakeDevice:
         if name in self.errors:
             raise self.errors[name]
 
-    def connect(self, ip: str, settings: Settings) -> CiscoIOS:
+    transports: list[ShowTransport] = field(default_factory=list)
+
+    def connect(
+        self, host: str, settings: Settings, transport: ShowTransport
+    ) -> CiscoIOS:
         """Act as the device factory."""
+        self.transports.append(transport)
         return CiscoIOS(FakeSession(self))
 
 
@@ -109,9 +114,7 @@ def device() -> FakeDevice:
 @pytest.fixture
 def cisco(settings: Settings, device: FakeDevice) -> CiscoClient:
     """A client talking to the fake device."""
-    return CiscoClient(
-        settings, cli_factory=device.connect, show_factory=device.connect
-    )
+    return CiscoClient(settings, factory=device.connect)
 
 
 def netbox_handler(
