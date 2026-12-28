@@ -29,7 +29,7 @@ _OUTCOMES: Final = {
 }
 
 
-def describe(result: ChangeResult) -> str:
+def build_outcome_text(result: ChangeResult) -> str:
     """Format the outcome of a change for the agent."""
     headline, advice = _OUTCOMES[result.status]
     text = " ".join(part for part in (result.detail, advice) if part)

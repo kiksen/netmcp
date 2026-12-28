@@ -17,7 +17,7 @@ from netmcp.fortigate.guards import check_fgt_path
 )
 def test_allowed_path(path: str) -> None:
     """The three API trees may be read."""
-    assert check_fgt_path(path) == path
+    check_fgt_path(path)
 
 
 @pytest.mark.parametrize(

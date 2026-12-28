@@ -25,7 +25,7 @@ async def test_resolves_and_caches() -> None:
         transport=httpx2.MockTransport(handle),
         clock=lambda: now[0],
     )
-    assert (await resolver.resolve("lab")).ip == "192.0.2.1"
+    assert (await resolver.resolve("lab")).host == "192.0.2.1"
     await resolver.resolve("LAB")
     assert len(requests) == 1
     assert requests[0].headers["Authorization"] == "Bearer nbt_abc"

@@ -9,10 +9,10 @@ from netmcp.cisco.client import CiscoClient
 from netmcp.config import Settings
 from netmcp.fortigate.client import FortiGateClient
 from netmcp.netbox import NetboxResolver
-from netmcp.server import create_server
+from netmcp.server import build_server
 
 
-def _setup_logging(settings: Settings) -> None:
+def _set_up_logging(settings: Settings) -> None:
     """Log to stderr or a file, never to stdout, which belongs to the protocol."""
     handler: logging.Handler = logging.StreamHandler(sys.stderr)
     if settings.mcp_log_dir is not None:
@@ -38,8 +38,8 @@ def main() -> None:
         settings = Settings()
     except ValidationError as err:
         sys.exit(f"netmcp: {err}")
-    _setup_logging(settings)
-    server = create_server(
+    _set_up_logging(settings)
+    server = build_server(
         NetboxResolver(settings.netbox_url, settings.netbox_token.get_secret_value()),
         CiscoClient(settings),
         fortigate=(

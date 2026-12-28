@@ -7,7 +7,7 @@ from netdevices.exceptions import NetdeviceConnectionError
 from netdevices.models.change import ChangeResult, ChangeStatus
 
 from netmcp.cisco.client import CiscoClient
-from netmcp.cisco.results import describe
+from netmcp.cisco.results import build_outcome_text
 from netmcp.config import Settings, ShowTransport
 from tests.conftest import FakeDevice
 
@@ -41,10 +41,10 @@ async def test_failed_login_changes_nothing(
         (ChangeStatus.UNKNOWN, "why Nicht erneut schreiben"),
     ],
 )
-def test_describe(status: ChangeStatus, text: str) -> None:
+def test_outcome_text(status: ChangeStatus, text: str) -> None:
     """Every outcome tells the agent what it means."""
     detail = "" if status is ChangeStatus.CONFIRMED else "why"
-    assert text in describe(ChangeResult(status, detail))
+    assert text in build_outcome_text(ChangeResult(status, detail))
 
 
 async def test_cancel_keeps_write_running(
@@ -56,7 +56,7 @@ async def test_cancel_keeps_write_running(
     call.cancel()
     with pytest.raises(asyncio.CancelledError):
         await call
-    await asyncio.gather(*cisco._writes)
+    await asyncio.gather(*cisco._write_tasks)
     assert "close" in device.calls
 
 
@@ -69,7 +69,9 @@ async def test_only_show_uses_the_configured_transport(
     settings: Settings, device: FakeDevice
 ) -> None:
     """Ping and changes always go over SSH."""
-    netconf = settings.model_copy(update={"cisco_transport": ShowTransport.NETCONF_CLI})
+    netconf = settings.model_copy(
+        update={"cisco_show_transport": ShowTransport.NETCONF_CLI}
+    )
     client = CiscoClient(netconf, factory=device.connect)
     await client.show("192.0.2.1", ["show clock"])
     await client.ping("192.0.2.1", "192.0.2.9", None, 1)

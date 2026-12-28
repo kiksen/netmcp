@@ -21,7 +21,7 @@ class DeviceTarget:
     """A device which may be connected to."""
 
     name: str
-    ip: str
+    host: str
 
 
 class NetboxResolver:
@@ -52,12 +52,12 @@ class NetboxResolver:
         cached = self._cache.get(key)
         if cached is not None and self._clock() - cached[0] < CACHE_SECONDS:
             return cached[1]
-        target = await self._lookup(key)
+        target = await self._fetch_device(key)
         self._cache[key] = (self._clock(), target)
         return target
 
-    async def _lookup(self, name: str) -> DeviceTarget:
-        """Ask the NetBox API."""
+    async def _fetch_device(self, name: str) -> DeviceTarget:
+        """Fetch the one device of this name with a primary IPv4 from NetBox."""
         try:
             async with httpx2.AsyncClient(
                 headers=self._headers, transport=self._transport, timeout=15
@@ -76,5 +76,5 @@ class NetboxResolver:
         primary = devices[0].get("primary_ip4")
         if not primary:
             raise DeviceLookupError(f"device {name!r} has no primary IPv4 in NetBox")
-        ip = str(IPv4Interface(primary["address"]).ip)
-        return DeviceTarget(devices[0]["name"], ip)
+        host = str(IPv4Interface(primary["address"]).ip)
+        return DeviceTarget(devices[0]["name"], host)

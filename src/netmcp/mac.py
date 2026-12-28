@@ -17,7 +17,7 @@ class MacFormats:
     fortigate: str
 
 
-def mac_formats(mac: str) -> MacFormats:
+def build_mac_formats(mac: str) -> MacFormats:
     """Convert a MAC address in any usual notation."""
     digits = re.sub(r"[.:\- ]", "", mac).lower()
     if not re.fullmatch(r"[0-9a-f]{12}", digits):
@@ -31,8 +31,8 @@ def mac_formats(mac: str) -> MacFormats:
 def register(server: FastMCP) -> None:
     """Add the MAC conversion tool."""
 
-    @server.tool(name="mac_formats", annotations=ToolAnnotations(read_only_hint=True))
-    def mac_formats_tool(mac: str) -> dict[str, str]:
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    def convert_mac(mac: str) -> dict[str, str]:
         """Convert a MAC address into the Cisco and FortiGate notations."""
-        formats = mac_formats(mac)
+        formats = build_mac_formats(mac)
         return {"cisco": formats.cisco, "fortigate": formats.fortigate}

@@ -15,12 +15,11 @@ from netmcp.cisco.netconf import LegacyNetconfSession
 from netmcp.config import Settings, ShowTransport
 
 logger = logging.getLogger(__name__)
-MAX_OUTPUT: Final = 8000
 REVERT_MINUTES: Final = 2
 type DeviceFactory = Callable[[str, Settings, ShowTransport], CiscoIOS]
 
 
-def _device(host: str, settings: Settings, transport: ShowTransport) -> CiscoIOS:
+def _build_device(host: str, settings: Settings, transport: ShowTransport) -> CiscoIOS:
     """Create a device reached over the given transport."""
     user = settings.cisco_user
     password = settings.cisco_pass.get_secret_value()
@@ -31,23 +30,26 @@ def _device(host: str, settings: Settings, transport: ShowTransport) -> CiscoIOS
 
 def _shorten(text: str) -> str:
     """Cut long device output and say so."""
-    if len(text) <= MAX_OUTPUT:
+    max_chars = 8000
+    if len(text) <= max_chars:
         return text
-    return f"{text[:MAX_OUTPUT]}\n[gekürzt: {len(text)} Zeichen insgesamt]"
+    return f"{text[:max_chars]}\n[gekürzt: {len(text)} Zeichen insgesamt]"
 
 
 class CiscoClient:
     """Run the operations of the tools on a device given by its address."""
 
-    def __init__(self, settings: Settings, *, factory: DeviceFactory = _device) -> None:
+    def __init__(
+        self, settings: Settings, *, factory: DeviceFactory = _build_device
+    ) -> None:
         """Store the settings, the factory is replaced in tests."""
         self._settings: Settings = settings
         self._factory: DeviceFactory = factory
         # Only valid within one process.
         self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-        self._writes: set[asyncio.Task[ChangeResult]] = set()
+        self._write_tasks: set[asyncio.Task[ChangeResult]] = set()
 
-    def _connect(
+    def _build_device_for(
         self, host: str, transport: ShowTransport = ShowTransport.SSH
     ) -> CiscoIOS:
         """Create a device, only show commands may use another transport."""
@@ -55,7 +57,9 @@ class CiscoClient:
 
     async def show(self, host: str, commands: Sequence[str]) -> str:
         """Run checked show commands in one session."""
-        async with self._connect(host, self._settings.cisco_transport) as device:
+        async with self._build_device_for(
+            host, self._settings.cisco_show_transport
+        ) as device:
             results = await device.show(commands)
         blocks = []
         for command, result in results.items():
@@ -68,7 +72,7 @@ class CiscoClient:
         self, host: str, destination: str, source_interface: str | None, count: int
     ) -> str:
         """Ping destination from the device."""
-        async with self._connect(host) as device:
+        async with self._build_device_for(host) as device:
             output = await device.ping(destination, source_interface, count)
         logger.debug("ping of %s from %s:\n%s", destination, host, output)
         return _shorten(output)
@@ -79,15 +83,17 @@ class CiscoClient:
         The change runs in its own task: if the client cancels the call, the
         task goes on and keeps the device locked until it is done.
         """
-        task = asyncio.create_task(self._locked_write(host, commands))
-        self._writes.add(task)
-        task.add_done_callback(self._writes.discard)
+        task = asyncio.create_task(self._write_with_lock(host, commands))
+        self._write_tasks.add(task)
+        task.add_done_callback(self._write_tasks.discard)
         return await asyncio.shield(task)
 
-    async def _locked_write(self, host: str, commands: Sequence[str]) -> ChangeResult:
+    async def _write_with_lock(
+        self, host: str, commands: Sequence[str]
+    ) -> ChangeResult:
         """Run one change at a time per device and log its outcome."""
         async with self._locks[host]:
-            result = await self._write(host, commands)
+            result = await self._apply_change(host, commands)
         logger.info(
             "write on %s: %r -> %s %s",
             host,
@@ -97,10 +103,10 @@ class CiscoClient:
         )
         return result
 
-    async def _write(self, host: str, commands: Sequence[str]) -> ChangeResult:
+    async def _apply_change(self, host: str, commands: Sequence[str]) -> ChangeResult:
         """Change under a revert timer, netdevices confirms or rolls back."""
         try:
-            async with self._connect(host) as device:
+            async with self._build_device_for(host) as device:
                 return await device.apply_confirmed("\n".join(commands), REVERT_MINUTES)
         except NetdeviceError as err:
             # Only opening raises, apply_confirmed reports failures in its result.

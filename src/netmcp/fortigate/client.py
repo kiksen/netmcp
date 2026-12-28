@@ -35,7 +35,7 @@ class FortiGateClient:
 
     async def get(
         self,
-        ip: str,
+        host: str,
         path: str,
         *,
         params: Params | None = None,
@@ -57,10 +57,12 @@ class FortiGateClient:
                 follow_redirects=False,
                 verify=self._verify_tls,
             ) as client:
-                response = await client.get(f"https://{ip}/api/v2/{path}", params=query)
+                response = await client.get(
+                    f"https://{host}/api/v2/{path}", params=query
+                )
             if response.status_code != 200:
-                raise FortiGateError(f"{ip} answered HTTP {response.status_code}")
+                raise FortiGateError(f"{host} answered HTTP {response.status_code}")
             payload: object = response.json()
         except (httpx2.HTTPError, ValueError) as err:
-            raise FortiGateError(f"request to {ip} failed: {err}") from err
+            raise FortiGateError(f"request to {host} failed: {err}") from err
         return format_reply(payload, search=search, fields=fields, limit=limit)

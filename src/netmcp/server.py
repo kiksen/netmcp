@@ -11,7 +11,7 @@ from netmcp.middleware import DebugLog
 from netmcp.netbox import NetboxResolver
 
 
-def create_server(
+def build_server(
     resolver: NetboxResolver,
     cisco: CiscoClient,
     *,

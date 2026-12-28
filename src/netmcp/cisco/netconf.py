@@ -15,7 +15,7 @@ from netdevices.sessions.common import (
 from netdevices.sessions.netconf_cli_session import NetconfCliSession, _show_payload
 
 
-def item_outputs(reply: str) -> list[str]:
+def parse_item_outputs(reply: str) -> list[str]:
     """Return one output per <item> of a reply, empty if it has no <response>."""
     try:
         root = ElementTree.fromstring(reply)
@@ -39,7 +39,7 @@ class LegacyNetconfSession(NetconfCliSession):
         full = [show_command(command) for command in commands]
         with translate_errors(self._host, "show"):
             result = await conn.raw_rpc_async(payload=_show_payload(full))
-        outputs = item_outputs(self._check(result).result)
+        outputs = parse_item_outputs(self._check(result).result)
         if len(outputs) != len(full):
             raise NetdeviceReplyError("reply does not answer every show command")
         return {

@@ -5,8 +5,12 @@ import re
 from netmcp.errors import GuardError
 
 
-def check_fgt_path(path: str) -> str:
-    """Return a REST path below /api/v2/ which may be read."""
+def check_fgt_path(path: str) -> None:
+    """Raise unless the path below /api/v2/ may be read.
+
+    It starts with cmdb/, monitor/ or log/, has no encoding or traversal and is
+    not below monitor/system/config/, which hands out backups.
+    """
     # No "%", "?" or "#": nothing can be smuggled in by encoding.
     if not re.fullmatch(r"[A-Za-z0-9_.:@() \-/]+", path):
         raise GuardError(f"path contains forbidden characters: {path!r}")
@@ -20,4 +24,3 @@ def check_fgt_path(path: str) -> str:
     # These endpoints hand out whole configuration backups.
     if [part.lower() for part in parts[:3]] == ["monitor", "system", "config"]:
         raise GuardError("monitor/system/config/ is blocked")
-    return "/".join(parts)

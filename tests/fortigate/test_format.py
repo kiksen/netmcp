@@ -2,7 +2,7 @@
 
 import pytest
 
-from netmcp.fortigate.format import MAX_CHARS, format_reply
+from netmcp.fortigate.format import MAX_REPLY_CHARS, format_reply
 
 
 @pytest.mark.parametrize("search", ["AABB.CC00.1122", "aa-bb-cc-00-11-22"])
@@ -22,7 +22,7 @@ def test_limits() -> None:
     """Limit and size cap what is shown, not what is counted."""
     payload = {"results": [{"name": "x" * 1000} for _ in range(100)]}
     text = format_reply(payload, search=None, fields=None, limit=50)
-    assert len(text) <= MAX_CHARS + 100
+    assert len(text) <= MAX_REPLY_CHARS + 100
     assert text.startswith("treffer: 100, gezeigt: 19\n")
     assert format_reply(payload, search=None, fields=None, limit=2).startswith(
         "treffer: 100, gezeigt: 2\n"

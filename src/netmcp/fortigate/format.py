@@ -6,29 +6,29 @@ from collections.abc import Sequence
 from typing import Final
 
 from netmcp.errors import GuardError
-from netmcp.mac import mac_formats
+from netmcp.mac import build_mac_formats
 
-MAX_CHARS: Final = 20_000
-_MAC: Final = re.compile(
+MAX_REPLY_CHARS: Final = 20_000
+RE_MAC: Final = re.compile(
     r"\b(?:[0-9a-f]{2}([:-])(?:[0-9a-f]{2}\1){4}[0-9a-f]{2}"
     r"|[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4})\b"
 )
 
 
-def _plain_macs(text: str) -> str:
+def _strip_mac_separators(text: str) -> str:
     """Lower the text and write every MAC address without separators."""
-    return _MAC.sub(lambda m: re.sub(r"[.:-]", "", m.group()), text.lower())
+    return RE_MAC.sub(lambda m: re.sub(r"[.:-]", "", m.group()), text.lower())
 
 
-def _search_term(search: str) -> str:
+def _build_search_term(search: str) -> str:
     """Return the text to look for, a MAC address in its plain form."""
     try:
-        return mac_formats(search).cisco.replace(".", "")
+        return build_mac_formats(search).cisco.replace(".", "")
     except GuardError:
         return search.lower()
 
 
-def _entries(payload: object) -> list[object]:
+def _extract_entries(payload: object) -> list[object]:
     """Return the entries of a reply, whatever shape its results have."""
     if not isinstance(payload, dict) or "results" not in payload:
         # With vdom=* the reply is a list with one object per VDOM.
@@ -54,13 +54,13 @@ def format_reply(
     limit: int,
 ) -> str:
     """Filter and shorten a reply and say how much of it is shown."""
-    entries = _entries(payload)
+    entries = _extract_entries(payload)
     if search:
-        term = _search_term(search)
+        term = _build_search_term(search)
         entries = [
             entry
             for entry in entries
-            if term in _plain_macs(json.dumps(entry, ensure_ascii=False))
+            if term in _strip_mac_separators(json.dumps(entry, ensure_ascii=False))
         ]
     shown: list[str] = []
     size = 0
@@ -68,9 +68,9 @@ def format_reply(
         if fields and isinstance(entry, dict):
             entry = {key: entry[key] for key in fields if key in entry}
         line = json.dumps(entry, ensure_ascii=False)
-        if size + len(line) > MAX_CHARS:
+        if size + len(line) > MAX_REPLY_CHARS:
             if not shown:
-                shown.append(f"{line[:MAX_CHARS]} [gekürzt]")
+                shown.append(f"{line[:MAX_REPLY_CHARS]} [gekürzt]")
             break
         shown.append(line)
         size += len(line) + 1

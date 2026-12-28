@@ -9,9 +9,9 @@ Cisco IOS / IOS XE, dazu lesend FortiGate. Cisco-Zugriff über [netdevices](http
 |---|---|
 | `cisco_show` | 1 bis 10 `show`-Befehle |
 | `cisco_ping` | Ping vom Gerät aus |
-| `fgt_get` | FortiGate REST API lesen (nur mit `FGT_TOKEN`, **ungetestet**) |
-| `mac_formats` | MAC in Cisco- und FortiGate-Schreibweise |
-| `cisco_cli_write` | Konfiguration ändern, nur nach Bestätigung (Elicitation) |
+| `fortigate_get` | FortiGate REST API lesen (nur mit `FGT_TOKEN`, **ungetestet**) |
+| `convert_mac` | MAC in Cisco- und FortiGate-Schreibweise |
+| `cisco_apply_config` | Konfiguration ändern, nur nach Bestätigung (Elicitation) |
 
 Variablen aus der Shell haben Vorrang vor `.env`. `env -u NETBOX_TOKEN` verhindert, dass
 ein anderes, exportiertes Token benutzt wird.
@@ -27,11 +27,11 @@ claude mcp add netmcp -- env -u NETBOX_TOKEN uv run --directory "$PWD" --env-fil
 ```
 
 Voraussetzungen auf dem Gerät: `archive` mit `path` (für den Revert-Timer) und
-`netconf ssh`, falls `CISCO_TRANSPORT=netconf-cli`.
+`netconf ssh`, falls `CISCO_SHOW_TRANSPORT=netconf-cli`.
 
 ## FortiGate
 
-`fgt_get` liest `cmdb`, `monitor` und `log`; `monitor/system/config/` ist gesperrt,
+`fortigate_get` liest `cmdb`, `monitor` und `log`; `monitor/system/config/` ist gesperrt,
 Redirects werden nicht verfolgt. Ein `FGT_TOKEN` gilt für alle FortiGates.
 
 **Das TLS-Zertifikat wird standardmäßig nicht geprüft.** Jemand im Netzwerkpfad
@@ -49,6 +49,11 @@ Geändert wird mit `configure terminal revert timer 2`. Bestätigt wird nur übe
 neue SSH-Verbindung. Sonst rollt das Gerät die **gesamte** Konfiguration zurück, auch
 Änderungen anderer in dieser Zeit. In die startup-config wird nie gespeichert. Die
 Sperre je Gerät gilt nur innerhalb eines Prozesses.
+
+Abgelehnt werden `do`, `end` und `exit`, auch abgekürzt oder mit `no`/`default`
+davor. Nur darüber liefen Exec-Befehle wie `reload` oder `write`. Änderungen an
+`archive` sind erlaubt und können den Revert-Timer aushebeln, der Dialog zeigt
+sie vorher.
 
 ## Sicherheit
 

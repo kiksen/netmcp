@@ -9,7 +9,7 @@ from netmcp.cisco.client import CiscoClient
 from netmcp.errors import GuardError
 from netmcp.fortigate.client import FortiGateClient, FortiGateError
 from netmcp.netbox import NetboxResolver
-from netmcp.server import create_server
+from netmcp.server import build_server
 
 
 async def test_request() -> None:
@@ -50,21 +50,27 @@ async def test_errors_hide_token(status: int) -> None:
 
 async def test_tool(resolver: NetboxResolver, cisco: CiscoClient) -> None:
     """The tool exists with a client, is read-only and checks the path."""
-    reply = httpx2.MockTransport(
-        lambda request: httpx2.Response(200, json={"results": [{"name": "p1"}]})
-    )
-    server = create_server(
+    paths: list[str] = []
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        """Record the path."""
+        paths.append(request.url.path)
+        return httpx2.Response(200, json={"results": [{"name": "p1"}]})
+
+    reply = httpx2.MockTransport(handle)
+    server = build_server(
         resolver, cisco, fortigate=FortiGateClient("t", transport=reply)
     )
     async with Client(server) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}
-        annotations = tools["fgt_get"].annotations
+        annotations = tools["fortigate_get"].annotations
         assert annotations is not None and annotations.read_only_hint
         result = await client.call_tool(
-            "fgt_get", {"device": "lab", "path": "cmdb/firewall/policy"}
+            "fortigate_get", {"device": "lab", "path": "cmdb/firewall/policy/"}
         )
         assert result.data == 'treffer: 1, gezeigt: 1\n{"name": "p1"}'
+        assert paths == ["/api/v2/cmdb/firewall/policy"]
         with pytest.raises(ToolError):
             await client.call_tool(
-                "fgt_get", {"device": "lab", "path": "monitor/system/config/x"}
+                "fortigate_get", {"device": "lab", "path": "monitor/system/config/x"}
             )

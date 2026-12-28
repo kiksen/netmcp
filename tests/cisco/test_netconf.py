@@ -1,6 +1,6 @@
 """Tests of the NETCONF CLI reply parsing."""
 
-from netmcp.cisco.netconf import item_outputs
+from netmcp.cisco.netconf import parse_item_outputs
 
 REPLY = (
     '<rpc-reply message-id="1" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">'
@@ -13,4 +13,4 @@ REPLY = (
 
 def test_command_without_output() -> None:
     """A missing response element is an empty output."""
-    assert item_outputs(REPLY) == ["12:00", ""]
+    assert parse_item_outputs(REPLY) == ["12:00", ""]

@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     netbox_token: SecretStr
     cisco_user: str = Field(min_length=1)
     cisco_pass: SecretStr
-    cisco_transport: ShowTransport = ShowTransport.SSH
+    cisco_show_transport: ShowTransport = ShowTransport.SSH
     # Without a token there is no FortiGate tool.
     fgt_token: SecretStr | None = None
     fgt_verify_tls: bool = False

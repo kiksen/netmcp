@@ -23,7 +23,7 @@ def environment(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_defaults_and_hidden_secrets() -> None:
     """SSH without TLS check is the default and secrets are not printed."""
     settings = Settings()
-    assert settings.cisco_transport is ShowTransport.SSH
+    assert settings.cisco_show_transport is ShowTransport.SSH
     assert not settings.mcp_debug
     assert not settings.fgt_verify_tls
     assert settings.fgt_token is None
@@ -40,7 +40,7 @@ def test_missing_value_stops_start(name: str, monkeypatch: pytest.MonkeyPatch) -
 
 
 @pytest.mark.parametrize(
-    ("name", "value"), [("CISCO_TRANSPORT", "yang"), ("FGT_VERIFY_TLS", "ture")]
+    ("name", "value"), [("CISCO_SHOW_TRANSPORT", "yang"), ("FGT_VERIFY_TLS", "ture")]
 )
 def test_typo_stops_start(
     name: str, value: str, monkeypatch: pytest.MonkeyPatch

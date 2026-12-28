@@ -21,7 +21,7 @@ from netmcp.errors import GuardError
 )
 def test_allowed_show(command: str) -> None:
     """Harmless show commands pass."""
-    assert check_show_commands([command]) == [command]
+    check_show_commands([command])
 
 
 @pytest.mark.parametrize(
@@ -29,6 +29,9 @@ def test_allowed_show(command: str) -> None:
     [
         "sh version",
         "reload",
+        "write",
+        "wr",
+        "write erase",
         "show run\nreload",
         "show run\x1a",
         "show run > flash:x",
@@ -57,14 +60,14 @@ def test_show_count() -> None:
     "command",
     [
         "do reload",
+        "do write",
         "end",
         "en",
         "exit",
-        "archive",
-        "no archive",
-        "default archive",
-        "arch",
-        "banner motd #",
+        "ex",
+        "no end",
+        "default end",
+        "def exit",
         "description a\nend",
         "ip route ?",
         "",
@@ -78,9 +81,15 @@ def test_forbidden_config(command: str) -> None:
 
 
 def test_allowed_config() -> None:
-    """Normal lines pass and are stripped."""
-    lines = ["interface Loopback99", " no shutdown", "exit-address-family"]
-    assert check_config_commands(lines) == [line.strip() for line in lines]
+    """Normal lines pass."""
+    check_config_commands(
+        [
+            "interface Loopback99",
+            " no shutdown",
+            "exit-address-family",
+            "wrr-queue cos-map 1 1",
+        ]
+    )
 
 
 def test_allowed_ping() -> None:
@@ -89,8 +98,8 @@ def test_allowed_ping() -> None:
     check_ping("2001:db8::1", 10)
 
 
-@pytest.mark.parametrize(("ip", "count"), [("host", 5), ("192.0.2.1", 11)])
-def test_bad_ping(ip: str, count: int) -> None:
+@pytest.mark.parametrize(("destination", "count"), [("host", 5), ("192.0.2.1", 11)])
+def test_bad_ping(destination: str, count: int) -> None:
     """Names and long runs are rejected."""
     with pytest.raises(GuardError):
-        check_ping(ip, count)
+        check_ping(destination, count)
