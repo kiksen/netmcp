@@ -1,8 +1,10 @@
 """The MCP tools for Cisco devices."""
 
 import json
+import logging
 
 from fastmcp import Context, FastMCP
+from mcp.types import ElicitRequest, ElicitRequestFormParams, InputRequiredResult
 from mcp_types import InputRequiredResult, ToolAnnotations
 
 from netmcp.approval import Approver
@@ -14,6 +16,8 @@ from netmcp.cisco.guards import (
 )
 from netmcp.cisco.results import build_outcome_text
 from netmcp.netbox import NetboxResolver
+
+logger = logging.getLogger(__name__)
 
 
 def register(server: FastMCP, resolver: NetboxResolver, cisco: CiscoClient) -> None:
@@ -72,6 +76,49 @@ def register(server: FastMCP, resolver: NetboxResolver, cisco: CiscoClient) -> N
         if not answer:
             return "Nicht bestätigt, nichts geschrieben."
         return build_outcome_text(await cisco.write(target.host, lines))
+
+    @server.tool()
+    def testfrage(was: str, ctx: Context) -> str:  #  | InputRequiredResults
+
+        antwort = ctx.input_responses
+
+        logger.debug("HIER MAN WAS GEHT! %s", antwort)
+
+        if antwort is None:
+            params = ElicitRequestFormParams(
+                message="Where would you like to fly?",
+                requested_schema={
+                    "type": "object",
+                    "properties": {"destination": {"type": "string"}},
+                    "required": ["destination"],
+                },
+            )
+
+            return InputRequiredResult(
+                result_type="input_required",
+                input_requests={
+                    "destination": ElicitRequest(
+                        method="elicitation/create",
+                        params=params,
+                    )
+                },
+            )
+        else:
+            logger.debug(f"ANTWORT VOM USER ===> {antwort}")
+
+        response = antwort["destination"]
+
+        if response.action != "accept" or response.content is None:
+            return "Der User wollte keine Antwort geben!"
+
+        antwort_ist = response.content["destination"]
+
+        return f"die Antwort ist {antwort_ist}"
+
+        # if responses is None:
+        #     return ask("destination", "Where would you like to fly?", "destination")
+
+        return "Hallo Welt!"
 
 
 def _build_title(name: str, host: str) -> str:

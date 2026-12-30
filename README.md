@@ -1,6 +1,6 @@
 # netmcp
 
-MCP-Server (FastMCP, stdio) zur Fehlersuche und für abgesicherte Änderungen auf
+MCP-Server (FastMCP, HTTP oder stdio) zur Fehlersuche und für abgesicherte Änderungen auf
 Cisco IOS / IOS XE, dazu lesend FortiGate. Cisco-Zugriff über [netdevices](https://github.com/kiksen/netdevices).
 
 ## Tools
@@ -13,9 +13,6 @@ Cisco IOS / IOS XE, dazu lesend FortiGate. Cisco-Zugriff über [netdevices](http
 | `convert_mac` | MAC in Cisco- und FortiGate-Schreibweise |
 | `cisco_apply_config` | Konfiguration ändern, nur nach Bestätigung (Elicitation) |
 
-Variablen aus der Shell haben Vorrang vor `.env`. `env -u NETBOX_TOKEN` verhindert, dass
-ein anderes, exportiertes Token benutzt wird.
-
 `device` ist immer der Hostname aus NetBox. Das Gerät braucht dort eine primäre IPv4.
 
 ## Einrichten
@@ -23,8 +20,26 @@ ein anderes, exportiertes Token benutzt wird.
 ```sh
 cp .env.example .env   # ausfüllen
 uv sync
-claude mcp add netmcp -- env -u NETBOX_TOKEN uv run --directory "$PWD" --env-file .env netmcp
 ```
+
+netmcp liest die `.env` im Projektordner selbst. Für HTTP braucht sie:
+
+```sh
+TRANSPORT=http
+HOST=127.0.0.1
+PORT=8005
+```
+
+Server starten (läuft dauerhaft), dann in Claude Code einbinden:
+
+```sh
+uv run netmcp
+claude mcp remove netmcp   # nur falls schon eingetragen
+claude mcp add --transport http netmcp http://127.0.0.1:8005/mcp
+```
+
+Variablen aus der Shell haben Vorrang vor der `.env`. Ist in der Shell ein anderes
+`NETBOX_TOKEN` exportiert, mit `env -u NETBOX_TOKEN uv run netmcp` starten.
 
 Voraussetzungen auf dem Gerät: `archive` mit `path` (für den Revert-Timer) und
 `netconf ssh`, falls `CISCO_SHOW_TRANSPORT=netconf-cli`.
@@ -59,7 +74,8 @@ sie vorher.
 
 - **SSH-Hostkeys werden derzeit nicht geprüft** (Default von scrapli in netdevices).
   Verbindungen sind nicht gegen Man-in-the-Middle geschützt.
-- Über stdio gibt es keine Auth, es schützt allein die lokale Umgebung.
+- Es gibt keine Auth, weder über HTTP noch über stdio. Über HTTP erreicht jeder lokale
+  Prozess den Server, deshalb `HOST` auf `127.0.0.1` lassen.
 - Debug-Logs enthalten Konfigurationen mit Hashes und Communities. Zugriff
   einschränken und regelmäßig löschen.
 

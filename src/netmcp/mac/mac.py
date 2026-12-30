@@ -4,7 +4,6 @@ import re
 from dataclasses import dataclass
 
 from fastmcp import FastMCP
-from mcp_types import ToolAnnotations
 
 from netmcp.errors import GuardError
 
@@ -31,7 +30,10 @@ def build_mac_formats(mac: str) -> MacFormats:
 def register(server: FastMCP) -> None:
     """Add the MAC conversion tool."""
 
-    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    @server.tool(
+        name="convert_mac",
+        description="Convert any MAC address in Cisco and FortiGate notation",
+    )
     def convert_mac(mac: str) -> dict[str, str]:
         """Convert a MAC address into the Cisco and FortiGate notations."""
         formats = build_mac_formats(mac)

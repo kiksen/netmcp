@@ -1,0 +1,11 @@
+{
+  "source": {
+    "path": "src/netmcp/main.py",
+    "entrypoint": "app"
+  },
+  "environment": {
+    "type": "uv",
+    "project": "."
+  }
+
+}

@@ -3,7 +3,7 @@
 import pytest
 
 from netmcp.errors import GuardError
-from netmcp.mac import build_mac_formats
+from netmcp.mac.mac import build_mac_formats
 
 
 @pytest.mark.parametrize("mac", ["AA:BB:CC:00:11:22", "aabb.cc00.1122"])
