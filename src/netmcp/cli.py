@@ -52,4 +52,4 @@ def main() -> None:
         ),
         debug=settings.mcp_debug,
     )
-    server.run(show_banner=False)
+    server.run(show_banner=False, transport=settings.transport)

@@ -6,6 +6,10 @@ from pathlib import Path
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Path to the .env file, independent of the working directory.
+# Adjust parents[...] to your layout: 0 = same folder as this file.
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
 
 class ShowTransport(StrEnum):
     """How the show commands reach a device."""
@@ -19,11 +23,15 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
         frozen=True,
+        env_file=ENV_FILE,
+        env_file_encoding="utf-8",
         env_ignore_empty=True,
+        # The .env may hold variables that are not fields here.
+        extra="ignore",
         # Start errors must not repeat what was given.
         hide_input_in_errors=True,
     )
-
+    transport: str
     netbox_url: str = Field(min_length=1)
     netbox_token: SecretStr
     cisco_user: str = Field(min_length=1)
