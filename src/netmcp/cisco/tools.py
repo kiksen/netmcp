@@ -78,18 +78,21 @@ def register(server: FastMCP, resolver: NetboxResolver, cisco: CiscoClient) -> N
         return build_outcome_text(await cisco.write(target.host, lines))
 
     @server.tool()
-    def testfrage(was: str, ctx: Context) -> str:  #  | InputRequiredResults
+    def testfrage(was: str, ctx: Context) -> str | InputRequiredResult:
 
         antwort = ctx.input_responses
 
-        logger.debug("HIER MAN WAS GEHT! %s", antwort)
+        logger.debug("HIER MAN WAS GEHT! %s", ctx.request_state)
 
         if antwort is None:
             params = ElicitRequestFormParams(
-                message="Where would you like to fly?",
+                message=f"Where would you like to fly? {was}",
                 requested_schema={
                     "type": "object",
-                    "properties": {"destination": {"type": "string"}},
+                    "properties": {
+                        "destination": {"type": "string"},
+                        "leute": {"type": "integer", "default": 2},
+                    },
                     "required": ["destination"],
                 },
             )
@@ -97,28 +100,24 @@ def register(server: FastMCP, resolver: NetboxResolver, cisco: CiscoClient) -> N
             return InputRequiredResult(
                 result_type="input_required",
                 input_requests={
-                    "destination": ElicitRequest(
+                    "reise_details": ElicitRequest(
                         method="elicitation/create",
                         params=params,
-                    )
+                    ),
                 },
+                request_state="sehr geheim!",
             )
-        else:
-            logger.debug(f"ANTWORT VOM USER ===> {antwort}")
+        # else:
+        logger.debug(f"ANTWORT VOM USER ===> {antwort}")
 
-        response = antwort["destination"]
-
-        if response.action != "accept" or response.content is None:
+        reise_details = antwort["reise_details"]
+        art = antwort["art"]
+        if reise_details.action != "accept" or reise_details.content is None:
             return "Der User wollte keine Antwort geben!"
 
-        antwort_ist = response.content["destination"]
+        details_str = reise_details.content["destination"]
 
-        return f"die Antwort ist {antwort_ist}"
-
-        # if responses is None:
-        #     return ask("destination", "Where would you like to fly?", "destination")
-
-        return "Hallo Welt!"
+        return f"die Antwort ist {details_str}"
 
 
 def _build_title(name: str, host: str) -> str:

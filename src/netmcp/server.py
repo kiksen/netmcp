@@ -13,6 +13,7 @@ from netmcp.config import Settings
 from netmcp.fortigate import tools as fortigate_tools
 from netmcp.fortigate.client import FortiGateClient
 from netmcp.mac import mac as mac_tools
+from netmcp.middleware import DebugLog
 from netmcp.netbox import NetboxResolver
 
 
@@ -41,6 +42,7 @@ def load_settings() -> Settings:
         settings = Settings()
     except ValidationError as err:
         sys.exit(f"netmcp: {err}")
+
     return settings
 
 
@@ -69,8 +71,8 @@ def create_server() -> FastMCP:
         )
         fortigate_tools.register(app, netbox_resolver, fortigate_clinet)
 
-    # if settings.mcp_debug:
-    #     app.add_middleware(DebugLog())
+    if settings.mcp_debug:
+        app.add_middleware(DebugLog())
 
     cisco_tools.register(app, netbox_resolver, cisco_client)
     mac_tools.register(app)
