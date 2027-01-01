@@ -3,12 +3,31 @@
 import getpass
 import logging
 import time
+import traceback
+from pathlib import Path
 
 import mcp_types
+from fastmcp.exceptions import ToolError
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.tools import ToolResult
 
 logger = logging.getLogger(__name__)
+
+
+def _build_error_summary(err: Exception) -> str:
+    """Give type, text and deepest netmcp line of an error in one line."""
+    # FastMCP wraps unexpected exceptions in a ToolError, the cause is the origin.
+    origin = err.__cause__ if type(err) is ToolError and err.__cause__ else err
+    middleware = Path(__file__)
+    package = middleware.parent
+    own = [
+        frame
+        for frame in traceback.extract_tb(origin.__traceback__)
+        if Path(frame.filename).is_relative_to(package)
+        and Path(frame.filename) != middleware
+    ]
+    where = f" ({Path(own[-1].filename).name}:{own[-1].lineno})" if own else ""
+    return f"{type(origin).__name__}: {origin}{where}"
 
 
 class DebugLog(Middleware):
@@ -26,8 +45,8 @@ class DebugLog(Middleware):
         start = time.monotonic()
         try:
             result = await call_next(context)
-        except Exception:
-            logger.debug("call %s failed", call.name, exc_info=True)
+        except Exception as err:
+            logger.debug("call %s failed: %s", call.name, _build_error_summary(err))
             raise
         finally:
             logger.debug("call %s took %.2fs", call.name, time.monotonic() - start)

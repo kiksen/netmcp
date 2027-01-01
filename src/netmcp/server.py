@@ -74,7 +74,7 @@ def create_server() -> FastMCP:
     if settings.mcp_debug:
         app.add_middleware(DebugLog())
 
-    cisco_tools.register(app, netbox_resolver, cisco_client)
+    cisco_tools.register(app, netbox_resolver, cisco_client, settings)
     mac_tools.register(app)
     return app
 
