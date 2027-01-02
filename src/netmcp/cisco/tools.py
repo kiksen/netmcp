@@ -2,11 +2,11 @@
 
 import json
 import logging
-from typing import Any
 
 from fastmcp import Context, FastMCP
 from mcp.types import ElicitRequest, ElicitRequestFormParams, InputRequiredResult
 from mcp_types import ToolAnnotations
+from netdevices.models.config import DataFormat
 from netdevices.platforms.ios import CiscoIOS
 from netdevices.sessions.ssh_cli_session import SshCliSession
 
@@ -83,10 +83,10 @@ def register(
             return "Nicht bestätigt, nichts geschrieben."
         return build_outcome_text(await cisco.write(target.host, lines))
 
-    @server.tool()
+    @server.tool(output_schema=None)
     async def cisco_show(
         device: str, commands: list[str], ctx: Context
-    ) -> dict | InputRequiredResult:
+    ) -> str | InputRequiredResult:
         """Run 1 to 10 show commands on a Cisco IOS / IOS XE device.
 
         device is the hostname in NetBox. Every command starts with "show ".
@@ -122,7 +122,7 @@ def register(
         logger.debug(f"ANTWORT VOM USER ===> {antwort}")
 
         if "confirm" in antwort and antwort["confirm"].action != "accept":
-            return {"canel": "Nicht bestätigt!"}
+            return "Nicht bestätigt!"
 
         target = await resolver.resolve(device)
 
@@ -134,10 +134,18 @@ def register(
 
         if str(ctx.request_state) != str(commands):
             logger.debug("MAN MAN MAN : Request sate is <> commands!")
+        else:
+            logger.debug("Lets got both is equal!!!!")
 
-        output: dict[str, Any] = {}
+        output: str = ""
         async with CiscoIOS(cli_session) as dev:
-            output = await dev.show(commands)
+            for command, value in (await dev.show(commands)).items():
+                output += f"{command} was executed on device {target.host}\n"
+                if value.format == DataFormat.CLI:
+                    if value.failed:
+                        output += f"Was executed with an error {value.data}"
+                    else:
+                        output += f"Command returnd {value.data}"
 
         # logger.debug("###> OUTPUT %s", output)
 

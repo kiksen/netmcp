@@ -45,6 +45,23 @@ async def test_rejects_unclear_devices(results: list[dict[str, object]]) -> None
         await resolver.resolve("lab")
 
 
+@pytest.mark.parametrize(
+    ("nested", "expected"),
+    [
+        ({"platform": {"slug": "ios-xe"}, "role": {"slug": "access"}}, "ios-xe"),
+        ({"platform": None, "role": {"slug": "access"}}, None),
+    ],
+)
+async def test_reads_platform_and_role(
+    nested: dict[str, object], expected: str | None
+) -> None:
+    """The slugs come from the device object, a missing platform is None."""
+    transport = httpx2.MockTransport(netbox_handler([LAB | nested]))
+    resolver = NetboxResolver("http://netbox", "t", transport=transport)
+    target = await resolver.resolve("lab")
+    assert (target.platform, target.role) == (expected, "access")
+
+
 async def test_http_error_hides_token() -> None:
     """Errors never name the token."""
     transport = httpx2.MockTransport(lambda request: httpx2.Response(403))

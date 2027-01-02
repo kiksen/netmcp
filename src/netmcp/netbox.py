@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from ipaddress import IPv4Interface
-from typing import Final
+from typing import Any, Final
 
 import httpx2
 from fastmcp.exceptions import ToolError
@@ -22,6 +22,14 @@ class DeviceTarget:
 
     name: str
     host: str
+    platform: str | None
+    role: str | None
+
+
+def _read_slug(device: dict[str, Any], field: str) -> str | None:
+    """Return the slug of a nested object of a device, None if it is not set."""
+    nested = device.get(field)
+    return nested["slug"] if nested else None
 
 
 class NetboxResolver:
@@ -73,8 +81,14 @@ class NetboxResolver:
             raise DeviceLookupError(
                 f"NetBox knows {len(devices)} devices named {name!r}, expected one"
             )
-        primary = devices[0].get("primary_ip4")
+        device = devices[0]
+        primary = device.get("primary_ip4")
         if not primary:
             raise DeviceLookupError(f"device {name!r} has no primary IPv4 in NetBox")
         host = str(IPv4Interface(primary["address"]).ip)
-        return DeviceTarget(devices[0]["name"], host)
+        return DeviceTarget(
+            device["name"],
+            host,
+            platform=_read_slug(device, "platform"),
+            role=_read_slug(device, "role"),
+        )
