@@ -7,7 +7,7 @@ from netmcp.cisco.guards import (
     check_ping,
     check_show_commands,
 )
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 
 
 @pytest.mark.parametrize(

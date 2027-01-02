@@ -2,7 +2,7 @@
 
 import pytest
 
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 from netmcp.fortigate.guards import check_fgt_path
 
 

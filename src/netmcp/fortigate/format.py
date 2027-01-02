@@ -5,7 +5,7 @@ import re
 from collections.abc import Sequence
 from typing import Final
 
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 from netmcp.mac.mac import build_mac_formats
 
 MAX_REPLY_CHARS: Final = 20_000

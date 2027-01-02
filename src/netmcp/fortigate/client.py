@@ -6,7 +6,7 @@ from typing import Final
 import httpx2
 from fastmcp.exceptions import ToolError
 
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 from netmcp.fortigate.format import format_reply
 
 DEFAULT_LIMIT: Final = 50

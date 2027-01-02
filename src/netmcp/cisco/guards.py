@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 from ipaddress import ip_address
 
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 
 
 def _check_line(line: str) -> None:

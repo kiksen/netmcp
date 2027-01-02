@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from fastmcp import FastMCP
 
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 
 
 @dataclass(frozen=True, slots=True)

@@ -6,7 +6,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
 from netmcp.cisco.client import CiscoClient
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 from netmcp.fortigate.client import FortiGateClient, FortiGateError
 from netmcp.netbox import NetboxResolver
 from netmcp.server import build_server

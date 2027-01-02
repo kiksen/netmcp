@@ -2,7 +2,7 @@
 
 import re
 
-from netmcp.errors import GuardError
+from netmcp.exceptions import GuardError
 
 
 def check_fgt_path(path: str) -> None:
