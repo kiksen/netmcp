@@ -9,9 +9,9 @@ from typing import Final
 from netdevices.exceptions import NetdeviceError
 from netdevices.models.change import ChangeResult, ChangeStatus
 from netdevices.platforms.ios import CiscoIOS
+from netdevices.sessions.netconf_cli_session import NetconfCliSession
 from netdevices.sessions.ssh_cli_session import SshCliSession
 
-from netmcp.cisco.netconf import LegacyNetconfSession
 from netmcp.config import Settings, ShowTransport
 
 logger = logging.getLogger(__name__)
@@ -24,7 +24,7 @@ def _build_device(host: str, settings: Settings, transport: ShowTransport) -> Ci
     user = settings.cisco_user
     password = settings.cisco_pass.get_secret_value()
     if transport is ShowTransport.NETCONF_CLI:
-        return CiscoIOS(LegacyNetconfSession(host, user, password, port=22))
+        return CiscoIOS(NetconfCliSession(host, user, password))
     return CiscoIOS(SshCliSession(host, user, password))
 
 
