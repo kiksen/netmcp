@@ -769,7 +769,7 @@ wheels = [
 [[package]]
 name = "netdevices"
 version = "0.1.0"
-source = { git = "https://github.com/kiksen/netdevices#751554d301933957317a1ac0aa5b6ab9214595ab" }
+source = { git = "https://github.com/kiksen/netdevices#936de02ba5a8866dda976cfcaf9f6dd48bc13448" }
 dependencies = [
     { name = "httpx2" },
     { name = "ntc-templates" },
